@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fedora SCP</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Left Sidebar (GNOME Files style) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5" fill="#3584e4"/>
+            <path d="M5.5 8.5a1.5 1.5 0 0 1 1.5-1.5h3.2l1.3 1.4H17a1.5 1.5 0 0 1 1.5 1.5v5.6A1.5 1.5 0 0 1 17 17H7a1.5 1.5 0 0 1-1.5-1.5V8.5z" fill="#fff" opacity="0.95"/>
+            <path d="M9 12.7h6m-2-2 2 2-2 2" stroke="#1c71d8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+          <span class="sidebar-title">Fedora SCP</span>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Multiple Saved Default Folders -->
+        <div class="sidebar-section" id="defaultFoldersSection">
+          <div class="sidebar-section-header">
+            <span class="sidebar-section-label">기본 폴더</span>
+            <button class="icon-btn tiny" id="btnAddDefaultFolder" title="기본 폴더 추가…" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <div id="defaultFolderList" class="bookmark-list">
+            <div class="sidebar-empty-hint">기기를 선택하면 저장된 폴더가 표시됩니다.</div>
+          </div>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <!-- Standard Locations -->
+        <div class="sidebar-section" id="placesSection">
+          <div class="sidebar-section-label">위치</div>
+          <button class="sidebar-item" id="navHomeDir" data-action="go-home" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v10a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9"/></svg>
+            <span class="item-text">원격 홈 (~)</span>
+          </button>
+          <button class="sidebar-item" id="navRootDir" data-action="go-root" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14h18"/><circle cx="7" cy="16.5" r="0.8" fill="currentColor"/></svg>
+            <span class="item-text">루트 (/)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible SSH Devices Drawer at Bottom-Left -->
+      <div class="hosts-drawer" id="hostsDrawer">
+        <div class="hosts-drawer-hdr" id="hostsToggleRow">
+          <button class="hosts-toggle-btn" id="btnToggleHosts" title="SSH 기기 목록 펼치기/접기">
+            <svg class="hosts-chevron" id="hostsChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span class="hosts-toggle-label">SSH 기기</span>
+            <span class="hosts-count" id="hostsCount">0</span>
+          </button>
+          <button class="icon-btn tiny" id="btnReloadHosts" title="~/.ssh/config 다시 읽기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+        </div>
+        <div class="hosts-drawer-body hidden" id="hostsDrawerBody">
+          <div id="hostList" class="host-list"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer" id="sidebarFooter">
+        <span class="status-dot" id="connDot"></span>
+        <span class="status-text" id="connText">기기를 선택하세요</span>
+      </div>
+    </aside>
+
+    <!-- Main Pane -->
+    <div class="main-pane">
+      <header class="headerbar">
+        <div class="hb-left">
+          <button class="icon-btn" id="btnToggleSidebar" title="사이드바 토글">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+          <div class="linked-btns">
+            <button class="icon-btn" id="btnBack" title="뒤로 (Alt+←)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="icon-btn" id="btnForward" title="앞으로 (Alt+→)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <!-- Top-Left Upload / Transfer Buffer Indicator -->
+          <div class="menu-anchor">
+            <button class="upload-pill hidden" id="btnUploadStatus" title="전송 버퍼 상태 보기">
+              <span class="mini-spinner" id="uploadSpinner"></span>
+              <span id="uploadPillText">업로드 중</span>
+            </button>
+            <div class="popover transfer-popover hidden" id="transferPopover">
+              <div class="transfer-hdr">
+                <span>전송 버퍼</span>
+                <button class="link-btn" id="btnClearTransfers">완료 항목 지우기</button>
+              </div>
+              <div class="transfer-list" id="transferList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Path Bar (Breadcrumb + Direct Edit) -->
+        <div class="pathbar" id="pathbar">
+          <div class="breadcrumbs" id="breadcrumbs">
+            <span class="crumb-placeholder">왼쪽 아래 SSH 기기에서 선택하세요</span>
+          </div>
+          <input type="text" class="path-input hidden" id="pathInput" placeholder="/경로/입력 또는 ~/Documents/공유" spellcheck="false" />
+          <div class="pathbar-actions">
+            <button class="icon-btn tiny" id="btnPinDefault" title="현재 폴더를 기본 폴더에 추가" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.8 14.9 8.6 21.3 9.5 16.6 14.1 17.7 20.5 12 17.4 6.3 20.5 7.4 14.1 2.7 9.5 9.1 8.6 12 2.8"/></svg>
+            </button>
+            <button class="icon-btn tiny" id="btnEditPath" title="경로 직접 입력 (Ctrl+L)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="hb-right">
+          <div class="menu-anchor">
+            <button class="icon-btn" id="btnNewMenu" title="새 항목 만들기 / 업로드" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <div class="popover right hidden" id="newMenu">
+              <button class="popover-item" data-new="folder">
+                <span>새 폴더…</span><span class="shortcut">Ctrl+Shift+N</span>
+              </button>
+              <button class="popover-item" data-new="file">
+                <span>새 파일…</span><span class="shortcut">Ctrl+N</span>
+              </button>
+              <div class="popover-sep"></div>
+              <button class="popover-item" data-new="upload-files">
+                <span>파일 업로드…</span>
+              </button>
+              <button class="popover-item" data-new="upload-folder">
+                <span>폴더 업로드…</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="icon-btn" id="btnSearch" title="검색 (Ctrl+F)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          </button>
+
+          <button class="icon-btn" id="btnViewToggle" title="보기 방식 전환 (격자 / 목록)">
+            <svg id="viewToggleIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+          </button>
+
+          <button class="icon-btn" id="btnRefresh" title="새로고침 (F5)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+
+          <div class="menu-anchor">
+            <button class="icon-btn" id="btnMainMenu" title="메뉴">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+            </button>
+            <div class="popover right hidden" id="mainMenu">
+              <button class="popover-item" data-menu="new-tab">
+                <span>새 탭</span><span class="shortcut">Ctrl+T</span>
+              </button>
+              <button class="popover-item" data-menu="add-default">
+                <span>기본 폴더 추가…</span>
+              </button>
+              <button class="popover-item" data-menu="toggle-hidden">
+                <span id="menuHiddenLabel">숨김 파일 표시</span><span class="shortcut">Ctrl+H</span>
+              </button>
+              <button class="popover-item" data-menu="open-terminal">
+                <span>여기서 터미널 열기</span>
+              </button>
+              <button class="popover-item" data-menu="open-gvfs">
+                <span>GNOME 파일(sftp://)로 열기</span>
+              </button>
+              <div class="popover-sep"></div>
+              <button class="popover-item" data-menu="reload-hosts">
+                <span>~/.ssh/config 다시 읽기</span>
+              </button>
+              <button class="popover-item" data-menu="shortcuts">
+                <span>키보드 단축키</span><span class="shortcut">F1</span>
+              </button>
+              <div class="popover-sep"></div>
+              <div class="popover-label">테마</div>
+              <div class="theme-pills">
+                <button class="theme-pill" data-theme="system">시스템</button>
+                <button class="theme-pill" data-theme="light">라이트</button>
+                <button class="theme-pill" data-theme="dark">다크</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Nautilus-style Tab Bar -->
+      <div class="tabbar" id="tabbar">
+        <div class="tab-list" id="tabList"></div>
+        <button class="icon-btn tiny tab-add" id="btnAddTab" title="새 탭 (Ctrl+T)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+
+      <!-- Live Search Bar -->
+      <div class="searchbar hidden" id="searchbar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <input type="text" id="searchInput" placeholder="현재 폴더에서 이름 필터…" spellcheck="false" />
+        <button class="icon-btn tiny" id="btnSearchClose" title="검색 닫기 (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Content Area -->
+      <main class="content" id="content">
+        <div class="empty-state" id="welcomeState">
+          <svg class="empty-hero" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+            <path d="M9 13h6m-2-2 2 2-2 2"/>
+          </svg>
+          <h2>SSH 기기를 선택하세요</h2>
+          <p>왼쪽 아래 <strong>SSH 기기</strong>를 펼쳐 <code>~/.ssh/config</code>의 기기를 선택하세요.<br/>파일을 <strong>밖으로 끌어다 놓으면</strong> 내 컴퓨터로 복사되고, <strong>안으로 넣으면</strong> 버퍼에 담겨 즉시 표시됩니다.</p>
+        </div>
+
+        <div class="empty-state hidden" id="errorState">
+          <svg class="empty-hero error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.6" fill="currentColor"/>
+          </svg>
+          <h2 id="errorTitle">연결할 수 없습니다</h2>
+          <p id="errorDesc"></p>
+          <button class="btn primary pill" id="btnRetry">다시 시도</button>
+        </div>
+
+        <div class="empty-state hidden" id="emptyDirState">
+          <svg class="empty-hero" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+          </svg>
+          <h2>폴더가 비어 있습니다</h2>
+          <p>파일을 여기로 끌어다 놓거나 <strong>+</strong> 버튼으로 새 폴더·파일을 만들어 보세요.</p>
+        </div>
+
+        <div class="file-grid hidden" id="fileGrid"></div>
+
+        <div class="file-list-wrap hidden" id="fileListWrap">
+          <table class="file-list">
+            <thead>
+              <tr>
+                <th class="col-name sortable" data-sort="name">이름 <span class="sort-ind" id="sortIndName"></span></th>
+                <th class="col-size sortable" data-sort="size">크기 <span class="sort-ind" id="sortIndSize"></span></th>
+                <th class="col-date sortable" data-sort="date">수정일 <span class="sort-ind" id="sortIndDate"></span></th>
+                <th class="col-perm">권한</th>
+              </tr>
+            </thead>
+            <tbody id="fileListBody"></tbody>
+          </table>
+        </div>
+
+        <div class="loading-overlay hidden" id="loadingOverlay">
+          <div class="spinner"></div>
+          <span id="loadingText">불러오는 중…</span>
+        </div>
+
+        <div class="drop-overlay hidden" id="dropOverlay">
+          <div class="drop-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="drop-title" id="dropTitle">여기에 놓아 업로드</div>
+            <div class="drop-sub" id="dropSub">현재 폴더로 파일 및 폴더를 전송합니다</div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="statusbar">
+        <span id="statusLeft">준비됨</span>
+        <span id="statusRight"></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Context Menu -->
+  <div class="context-menu hidden" id="contextMenu"></div>
+
+  <!-- Modal Overlay -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">제목</h3>
+        <button class="icon-btn tiny" id="modalClose" title="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
